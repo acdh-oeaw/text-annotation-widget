@@ -1,5 +1,26 @@
-<script lang="ts">
-import { type MenuItem } from "../types";
+<script lang="ts" setup>
+import "../assets/editor.css";
+
+import { PencilIcon, Trash2Icon } from "@lucide/vue";
+import { DOMParser as ProseMirrorDOMParser, type Node as ProseMirrorNode } from "prosemirror-model";
+import { EditorState } from "prosemirror-state";
+import { Plugin } from "prosemirror-state";
+import { Transaction } from "prosemirror-state";
+import { EditorView } from "prosemirror-view";
+import { onMounted, ref, shallowRef, nextTick, computed } from "vue";
+
+import { useErrorHandler } from "@/composables/use-handle-error";
+
+import {
+	schema,
+	keyBoardPlugins,
+	createPreventLineBreakPlugin,
+	createPasteNormalizerPlugin,
+	createAnnotationClickEdgePlugin,
+	createAnnotationArrowKeyPlugin,
+} from "../schema";
+import { type Entity, type Annotation, type MenuItem } from "../types";
+import EditorPopup from "./editor-popup.vue";
 
 const MenuView = class {
 	destroy() {
@@ -27,31 +48,6 @@ const MenuView = class {
 		});
 	}
 };
-</script>
-
-<script lang="ts" setup>
-import "../assets/editor.css";
-
-import { PencilIcon, Trash2Icon } from "@lucide/vue";
-import { DOMParser as ProseMirrorDOMParser } from "prosemirror-model";
-import { EditorState } from "prosemirror-state";
-import { Plugin } from "prosemirror-state";
-import { Transaction } from "prosemirror-state";
-import { EditorView } from "prosemirror-view";
-import { onMounted, ref, toRaw, nextTick, computed } from "vue";
-
-import { useErrorHandler } from "@/composables/use-handle-error";
-
-import {
-	schema,
-	keyBoardPlugins,
-	createPreventLineBreakPlugin,
-	createPasteNormalizerPlugin,
-	createAnnotationClickEdgePlugin,
-	createAnnotationArrowKeyPlugin,
-} from "../schema";
-import { type Entity, type Annotation } from "../types";
-import EditorPopup from "./editor-popup.vue";
 
 const { handleError, errorMessage, errorOccured } = useErrorHandler();
 const preventLineBreakInAnnotationsPlugin = createPreventLineBreakPlugin(handleError);
@@ -65,7 +61,7 @@ const props = defineProps<{
 }>();
 
 const editorRef = ref<HTMLDivElement | null>(null);
-const editorView = ref<EditorView | null>(null);
+const editorView = shallowRef<EditorView | null>(null);
 const annotationSelected = ref(false);
 const selectionRange = ref<{ from: number; to: number } | null>(null);
 
@@ -73,11 +69,23 @@ const annotations = ref<Array<Annotation>>([]);
 
 const currentEditAnnotation = ref<Annotation | null>(null);
 
-const sortedAnnotations = computed(() => {
+const sortedAnnotations = computed<Annotation[]>(() => {
 	return annotations.value.slice().sort((a, b) => {
 		return a.annotationText.localeCompare(b.annotationText);
 	});
 });
+
+function annotationDetails({
+	entityId,
+	comment,
+}: Pick<Annotation, "entityId" | "comment">): string {
+	return [
+		entityId != null ? `Entity ID: ${entityId}` : null,
+		comment ? `Comment: ${comment}` : null,
+	]
+		.filter(Boolean)
+		.join(" | ");
+}
 
 // Make a custom menu
 const menuPlugin = (items: MenuItem[]) => {
@@ -173,7 +181,7 @@ const handleAddAnnotation = ({
 			return;
 		}
 
-		const state = toRaw(editorView.value.state);
+		const state = editorView.value.state;
 		const { from, to } = selectionRange.value;
 		const selectedText = state.doc.textBetween(from, to, " ");
 
@@ -256,12 +264,12 @@ const handleEditAnnotation = (updatedAnnotation: { entityId: string; comment: st
 	}
 };
 
-const updateEditorAnnotation = (annotation: any) => {
+const updateEditorAnnotation = (annotation: Annotation) => {
 	if (editorView.value === null) return;
 
-	const state = toRaw(editorView.value.state);
+	const state = editorView.value.state;
 
-	if (containsLineBreak(state as EditorState, annotation.from, annotation.to)) {
+	if (containsLineBreak(state, annotation.from, annotation.to)) {
 		handleError("Editing across line breaks is not allowed.");
 		return;
 	}
@@ -289,7 +297,7 @@ const removeAnnotation = (annotationId: string) => {
 		return;
 	}
 
-	const state = toRaw(editorView.value.state);
+	const state = editorView.value.state;
 	const tr = state.tr.removeMark(
 		annotationToRemove.from,
 		annotationToRemove.to,
@@ -301,12 +309,12 @@ const removeAnnotation = (annotationId: string) => {
 	annotations.value = annotations.value.filter((annotation) => annotation.id !== annotationId);
 };
 
-const extractAnnotations = (doc: any) => {
+const extractAnnotations = (doc: ProseMirrorNode) => {
 	const extractedAnnotations: Array<Annotation> = [];
 
-	doc.descendants((node: any, pos: number) => {
+	doc.descendants((node, pos) => {
 		if (node.marks) {
-			node.marks.forEach((mark: any) => {
+			node.marks.forEach((mark) => {
 				if (mark.type === schema.marks.annotation) {
 					try {
 						const meta = JSON.parse(mark.attrs.meta);
@@ -332,7 +340,7 @@ const extractAnnotations = (doc: any) => {
 const updateAnnotationPositions = (view: EditorView) => {
 	if (!view) return;
 
-	const state = toRaw(view.state);
+	const state = view.state;
 	const updatedAnnotations: Array<Annotation> = [];
 
 	state.doc.descendants((node, pos) => {
@@ -368,7 +376,7 @@ const updateAnnotationPositions = (view: EditorView) => {
 onMounted(async () => {
 	await nextTick();
 
-	const parser = new window.DOMParser();
+	const parser = new DOMParser();
 	const parsedDoc = parser.parseFromString(props.sourceText, "text/html");
 	const doc = ProseMirrorDOMParser.fromSchema(schema).parse(parsedDoc.body);
 
@@ -419,39 +427,28 @@ onMounted(async () => {
 		<div class="pb-2" v-if="sortedAnnotations.length > 0">
 			<ul class="list-unstyled mt-2">
 				<li
-					v-for="annotation in sortedAnnotations"
-					:key="annotation.id"
+					v-for="{ id, annotationText, entityId, comment } in sortedAnnotations"
+					:key="id"
 					class="d-flex justify-content-between align-items-center p-4 bg-light border rounded-lg shadow-sm hover-bg-light transition-colors"
 				>
 					<div class="flex-grow-1">
-						<p class="mb-1 fw-bold">{{ annotation.annotationText }}</p>
+						<p class="mb-1 fw-bold">{{ annotationText }}</p>
 						<p class="text-muted mb-0 small">
-							{{
-								[
-									annotation.entityId != null
-										? `Entity ID: ${annotation.entityId}`
-										: null,
-									annotation.comment != ""
-										? `Comment: ${annotation.comment}`
-										: null,
-								]
-									.filter(Boolean)
-									.join(" | ")
-							}}
+							{{ annotationDetails({ entityId, comment }) }}
 						</p>
 					</div>
 					<div class="d-flex align-items-center gap-2">
 						<button
 							type="button"
 							class="button-hover d-flex align-items-center justify-content-center rounded-circle bg-primary bg-opacity-10 p-2 text-primary transition"
-							@click="editAnnotation(annotation.id)"
+							@click="editAnnotation(id)"
 						>
 							<PencilIcon :size="16" />
 						</button>
 						<button
 							type="button"
 							class="button-hover d-flex align-items-center justify-content-center rounded-circle bg-danger bg-opacity-10 p-2 text-danger transition"
-							@click="removeAnnotation(annotation.id)"
+							@click="removeAnnotation(id)"
 						>
 							<Trash2Icon :size="16" />
 						</button>
