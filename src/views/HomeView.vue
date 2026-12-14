@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import Index from "../components/index-view.vue";
+import ProseMirrorEditor from "../components/prose-mirror-editor.vue";
 </script>
 
 <template>
-  <main>
-    <Index />
-  </main>
+	<main>
+		<ProseMirrorEditor :linked-entities="[]" source-text="" />
+	</main>
 </template>
