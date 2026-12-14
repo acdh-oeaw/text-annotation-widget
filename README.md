@@ -20,8 +20,8 @@ A Vue 3 application that allows users to annotate text with entities and comment
 
 ### Prerequisites
 
-- Node.js (v14 or higher)
-- pnpm package manager
+- Node.js 24 LTS (24.15.0 or newer)
+- pnpm 12
 
 ### Installation
 
@@ -33,12 +33,12 @@ pnpm install
 pnpm dev
 
 # Build for production
-pnpm vite build
+pnpm build
 ```
 
 ### Build Output and Usage
 
-When you run `pnpm vite build`, the application will be built into the `dist/` directory with the following structure:
+When you run `pnpm build`, the application will be built into the `dist/` directory with the following structure:
 
 ```
 dist/
@@ -56,10 +56,10 @@ To use the built component in your project:
 <script src="path/to/text-annotation.iife.js"></script>
 <div id="app"></div>
 <script>
-  const app = TextAnnotationEditor.createTextAnnotationApp({
-    linkedEntities: yourlinkedEntitiesArray || [],
-    sourceText: yourSourceText || '',
-  })
+	const app = TextAnnotationEditor.createTextAnnotationApp({
+		linkedEntities: yourlinkedEntitiesArray || [],
+		sourceText: yourSourceText || "",
+	});
 </script>
 ```
 
@@ -69,6 +69,15 @@ The build configuration (in `vite.config.ts`) is set up to:
 - Externalize Bootstrap to reduce bundle size
 - Generate a single JavaScript file and CSS file
 - Make the component globally available as `TextAnnotationEditor`
+
+## Development checks
+
+Run `pnpm lint:check`, `pnpm format:check`, `pnpm styles:check`, and `pnpm types:check`.
+The corresponding `lint:fix`, `format:fix`, and `styles:fix` scripts apply fixes.
+
+Run `pnpm build` before `pnpm test:e2e`. The browser tests load the generated widget
+the same way OpenAtlas does. Install Chromium with `pnpm exec playwright install chromium`
+if it is not already available.
 
 ## License
 
