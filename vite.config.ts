@@ -2,19 +2,12 @@ import { fileURLToPath, URL } from "node:url";
 import { resolve } from "path";
 
 import vue from "@vitejs/plugin-vue";
-import autoprefixer from "autoprefixer";
 import { defineConfig } from "vite";
 import vueDevTools from "vite-plugin-vue-devtools";
 
-// https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ command }) => ({
 	optimizeDeps: {
 		include: ["bootstrap"],
-	},
-	css: {
-		postcss: {
-			plugins: [autoprefixer()],
-		},
 	},
 	plugins: [vue(), vueDevTools()],
 	resolve: {
@@ -44,6 +37,6 @@ export default defineConfig({
 		},
 	},
 	define: {
-		"process.env.NODE_ENV": JSON.stringify(process.env.NODE_ENV || "development"),
+		"process.env.NODE_ENV": JSON.stringify(command === "build" ? "production" : "development"),
 	},
-});
+}));
