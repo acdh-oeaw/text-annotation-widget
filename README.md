@@ -79,26 +79,18 @@ Run `pnpm build` before `pnpm test:e2e`. The browser tests load the generated wi
 the same way OpenAtlas does. Install Chromium with `pnpm exec playwright install chromium`
 if it is not already available.
 
+## Releasing to npm
+
+Run `pnpm exec changeset` and commit the generated release note with your change.
+On pushes to `main`, the release workflow opens or updates a version pull request.
+When that pull request is merged, the workflow builds the widget and publishes
+the new version of `@acdh-oeaw/text-annotation-widget`.
+
+In the GitHub repository's Actions settings, allow GitHub Actions to create pull
+requests. In the npm package settings, add a GitHub Actions trusted publisher
+for organization `acdh-oeaw`, repository `text-annotation-widget`, and workflow
+`release.yml`. Leave the environment field empty and allow direct publishing.
+
 ## License
 
-MIT License
-
-Copyright (c) 2024 Olivia Reichl
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+[MIT License](LICENSE.md)

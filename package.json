@@ -1,11 +1,27 @@
 {
-	"name": "text-annotation-test",
-	"version": "0.0.0",
-	"private": true,
+	"name": "@acdh-oeaw/text-annotation-widget",
+	"version": "0.0.2",
+	"description": "A Vue 3 widget for annotating text with linked entities and comments.",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/acdh-oeaw/text-annotation-widget.git"
+	},
+	"files": [
+		"dist",
+		"src"
+	],
 	"type": "module",
+	"main": "dist/text-annotation.iife.js",
+	"module": "dist/text-annotation.iife.js",
+	"publishConfig": {
+		"access": "public",
+		"registry": "https://registry.npmjs.org/"
+	},
 	"scripts": {
 		"build": "run-p types:check \"build-only {@}\" --",
 		"build-only": "vite build",
+		"ci:release": "pnpm run build && changeset publish",
 		"dev": "vite",
 		"format:check": "oxfmt --check",
 		"format:fix": "oxfmt --write",
@@ -39,6 +55,7 @@
 	"devDependencies": {
 		"@acdh-oeaw/stylelint-config": "^4.0.0",
 		"@acdh-oeaw/tsconfig": "^1.5.1",
+		"@changesets/cli": "^3.2.0",
 		"@playwright/test": "^1.66.0",
 		"@types/node": "^24.19.5",
 		"@vitejs/plugin-vue": "^6.1.1",
