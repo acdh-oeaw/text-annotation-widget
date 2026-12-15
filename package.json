@@ -1,6 +1,6 @@
 {
 	"name": "@acdh-oeaw/text-annotation-widget",
-	"version": "0.0.2",
+	"version": "0.1.0",
 	"description": "A Vue 3 widget for annotating text with linked entities and comments.",
 	"license": "MIT",
 	"repository": {
