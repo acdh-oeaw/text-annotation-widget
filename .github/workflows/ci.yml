@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - "**"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate, build, and test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24.x
+          package-manager-cache: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Validate source
+        run: |
+          pnpm run lint:check
+          pnpm run format:check
+          pnpm run styles:check
+
+      - name: Type-check and build the widget
+        run: pnpm run build
+
+      - name: Install Chromium and Firefox
+        run: pnpm exec playwright install --with-deps chromium firefox
+
+      - name: Run end-to-end tests
+        run: pnpm run test:e2e

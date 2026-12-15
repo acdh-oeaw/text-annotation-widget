@@ -1,9 +1,8 @@
 {
-  "recommendations": [
-    "Vue.volar",
-    "ms-playwright.playwright",
-    "dbaeumer.vscode-eslint",
-    "EditorConfig.EditorConfig",
-    "esbenp.prettier-vscode"
-  ]
+	"recommendations": [
+		"Vue.volar",
+		"ms-playwright.playwright",
+		"oxc.oxc-vscode",
+		"EditorConfig.EditorConfig"
+	]
 }

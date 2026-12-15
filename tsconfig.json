@@ -1,20 +1,9 @@
 {
-  "files": [],
-  "references": [
-    {
-      "path": "./tsconfig.node.json"
-    },
-    {
-      "path": "./tsconfig.app.json"
-    }
-  ],
-  "compilerOptions": {
-    "baseUrl": ".",
-    "paths": {
-      "@/*": ["./src/*"]
-    },
-    // @see https://github.com/microsoft/TypeScript/issues/58975
-    "module": "esnext",
-    "esModuleInterop": true
-  }
+	"extends": "@acdh-oeaw/tsconfig",
+	"compilerOptions": {
+		"paths": { "@/*": ["./src/*"] },
+		"types": ["node", "vite/client"],
+		"tsBuildInfoFile": "./node_modules/.cache/widget.tsbuildinfo"
+	},
+	"include": ["env.d.ts", "*.config.ts", "src/**/*", "e2e/**/*.ts"]
 }

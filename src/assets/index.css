@@ -1,110 +1,110 @@
 .editor-border {
-  border: 1px solid #ccc;
-  padding: 10px;
-  border-radius: 5px;
-  min-height: 150px;
-  background: #fff;
+	min-height: 150px;
+	padding: 10px;
+	border: 1px solid rgb(204 204 204);
+	border-radius: 5px;
+	background: rgb(255 255 255);
 }
 
 .error-container {
-  padding-top: 10px;
-  display: flex;
-  align-items: center;
-  color: #dc2626;
-  font-weight: bold;
-  font-size: 0.875rem;
+	display: flex;
+	align-items: center;
+	padding-top: 10px;
+	color: rgb(220 38 38);
+	font-weight: 700;
+	font-size: 0.875rem;
 }
 
 .error-container .icon {
-  margin-right: 5px;
+	margin-right: 5px;
 }
 
 .section-title {
-  padding-top: 10px;
-  padding-bottom: 10px;
-  font-weight: bold;
-  font-size: 1rem;
+	padding-top: 10px;
+	padding-bottom: 10px;
+	font-weight: 700;
+	font-size: 1rem;
 }
 
 .annotation-list {
-  list-style-type: none;
-  padding: 0;
-  margin-top: 10px;
+	margin-top: 10px;
+	padding: 0;
+	list-style-type: none;
 }
 
 .annotation-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 10px;
-  border: 1px solid #ddd;
-  border-radius: 5px;
-  background: #f9f9f9;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  margin-bottom: 10px;
-  transition: background-color 0.3s;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 10px;
+	padding: 10px;
+	border: 1px solid rgb(221 221 221);
+	border-radius: 5px;
+	background: rgb(249 249 249);
+	box-shadow: 0 1px 3px rgb(0 0 0 / 10%);
+	transition: background-color 0.3s;
 }
 
 .annotation-item:hover {
-  background: #f0f0f0;
+	background: rgb(240 240 240);
 }
 
 .annotation-content {
-  flex: 1;
+	flex: 1;
 }
 
 .annotation-text {
-  font-size: 0.875rem;
-  font-weight: bold;
-  color: #333;
+	color: rgb(51 51 51);
+	font-weight: 700;
+	font-size: 0.875rem;
 }
 
 .annotation-meta {
-  font-size: 0.75rem;
-  color: #555;
+	color: rgb(85 85 85);
+	font-size: 0.75rem;
 }
 
 .annotation-actions {
-  display: flex;
-  gap: 5px;
+	display: flex;
+	gap: 5px;
 }
 
 .edit-button,
 .delete-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: none;
-  border-radius: 50%;
-  cursor: pointer;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	width: 32px;
+	height: 32px;
+	border: none;
+	border-radius: 50%;
+	cursor: pointer;
 }
 
 .edit-button {
-  background: #e0f7ff;
-  color: #0077cc;
-  transition: background-color 0.3s;
+	background: rgb(224 247 255);
+	color: rgb(0 119 204);
+	transition: background-color 0.3s;
 }
 
 .edit-button:hover {
-  background: #cceeff;
-  color: #005da3;
+	background: rgb(204 238 255);
+	color: rgb(0 93 163);
 }
 
 .delete-button {
-  background: #ffe6e6;
-  color: #cc0000;
-  transition: background-color 0.3s;
+	background: rgb(255 230 230);
+	color: rgb(204 0 0);
+	transition: background-color 0.3s;
 }
 
 .delete-button:hover {
-  background: #ffcccc;
-  color: #990000;
+	background: rgb(255 204 204);
+	color: rgb(153 0 0);
 }
 
 .no-annotations {
-  padding-bottom: 10px;
-  font-size: 0.875rem;
-  color: #555;
+	padding-bottom: 10px;
+	color: rgb(85 85 85);
+	font-size: 0.875rem;
 }

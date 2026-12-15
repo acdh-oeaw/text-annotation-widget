@@ -20,8 +20,8 @@ A Vue 3 application that allows users to annotate text with entities and comment
 
 ### Prerequisites
 
-- Node.js (v14 or higher)
-- pnpm package manager
+- Node.js 24 LTS (24.15.0 or newer)
+- pnpm 12
 
 ### Installation
 
@@ -33,12 +33,12 @@ pnpm install
 pnpm dev
 
 # Build for production
-pnpm vite build
+pnpm build
 ```
 
 ### Build Output and Usage
 
-When you run `pnpm vite build`, the application will be built into the `dist/` directory with the following structure:
+When you run `pnpm build`, the application will be built into the `dist/` directory with the following structure:
 
 ```
 dist/
@@ -56,10 +56,10 @@ To use the built component in your project:
 <script src="path/to/text-annotation.iife.js"></script>
 <div id="app"></div>
 <script>
-  const app = TextAnnotationEditor.createTextAnnotationApp({
-    linkedEntities: yourlinkedEntitiesArray || [],
-    sourceText: yourSourceText || '',
-  })
+	const app = TextAnnotationEditor.createTextAnnotationApp({
+		linkedEntities: yourlinkedEntitiesArray || [],
+		sourceText: yourSourceText || "",
+	});
 </script>
 ```
 
@@ -70,26 +70,29 @@ The build configuration (in `vite.config.ts`) is set up to:
 - Generate a single JavaScript file and CSS file
 - Make the component globally available as `TextAnnotationEditor`
 
+## Development checks
+
+Run `pnpm lint:check`, `pnpm format:check`, `pnpm styles:check`, and `pnpm types:check`.
+The corresponding `lint:fix`, `format:fix`, and `styles:fix` scripts apply fixes.
+
+Run `pnpm build` before `pnpm test:e2e`. The browser tests load the generated widget
+the same way OpenAtlas does and run in Chromium and Firefox. Install both browsers
+with `pnpm exec playwright install chromium firefox`.
+
+## Releasing to npm
+
+Run `pnpm exec changeset` and commit the generated release note with your change.
+CI runs validation, the build, and end-to-end tests on every branch push.
+After CI passes on the current `main` commit, the release workflow opens or
+updates a version pull request. Merging that pull request triggers CI again.
+Once CI passes, the release workflow builds the widget and publishes the new
+version of `@acdh-oeaw/text-annotation-widget`.
+
+In the GitHub repository's Actions settings, allow GitHub Actions to create pull
+requests. In the npm package settings, add a GitHub Actions trusted publisher
+for organization `acdh-oeaw`, repository `text-annotation-widget`, and workflow
+`release.yml`. Leave the environment field empty and allow direct publishing.
+
 ## License
 
-MIT License
-
-Copyright (c) 2024 Olivia Reichl
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+[MIT License](LICENSE.md)
