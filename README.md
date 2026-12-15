@@ -76,15 +76,17 @@ Run `pnpm lint:check`, `pnpm format:check`, `pnpm styles:check`, and `pnpm types
 The corresponding `lint:fix`, `format:fix`, and `styles:fix` scripts apply fixes.
 
 Run `pnpm build` before `pnpm test:e2e`. The browser tests load the generated widget
-the same way OpenAtlas does. Install Chromium with `pnpm exec playwright install chromium`
-if it is not already available.
+the same way OpenAtlas does and run in Chromium and Firefox. Install both browsers
+with `pnpm exec playwright install chromium firefox`.
 
 ## Releasing to npm
 
 Run `pnpm exec changeset` and commit the generated release note with your change.
-On pushes to `main`, the release workflow opens or updates a version pull request.
-When that pull request is merged, the workflow builds the widget and publishes
-the new version of `@acdh-oeaw/text-annotation-widget`.
+CI runs validation, the build, and end-to-end tests on every branch push.
+After CI passes on the current `main` commit, the release workflow opens or
+updates a version pull request. Merging that pull request triggers CI again.
+Once CI passes, the release workflow builds the widget and publishes the new
+version of `@acdh-oeaw/text-annotation-widget`.
 
 In the GitHub repository's Actions settings, allow GitHub Actions to create pull
 requests. In the npm package settings, add a GitHub Actions trusted publisher
