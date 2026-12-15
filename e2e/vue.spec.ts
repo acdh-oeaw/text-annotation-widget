@@ -47,6 +47,23 @@ test.describe("openAtlas widget", () => {
 		await page.getByLabel("Comment").fill("Updated");
 		await page.getByRole("button", { name: "Edit" }).click();
 		await expect(annotation).toHaveAttribute("meta", /"entityId":7,"comment":"Updated"/);
+
+		await controls.first().click();
+		await page.getByLabel("Linked Entities").selectOption({ label: "None" });
+		const saveEdit = page.getByRole("button", { name: "Edit" });
+		await page.getByLabel("Comment").fill("");
+		await expect(saveEdit).toBeDisabled();
+		await page.getByLabel("Comment").fill("   ");
+		await expect(saveEdit).toBeDisabled();
+		await page.getByLabel("Comment").fill("Updated");
+		await expect(saveEdit).toBeEnabled();
+		await saveEdit.click();
+		await expect(annotation).toHaveAttribute(
+			"meta",
+			JSON.stringify({ annotationId: "a-1", comment: "Updated" }),
+		);
+		await expect(page.getByText("Comment: Updated", { exact: true })).toBeVisible();
+
 		await controls.last().click();
 		await expect(annotation).toHaveCount(0);
 
