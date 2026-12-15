@@ -16,6 +16,6 @@ export interface Annotation {
 	annotationText: string;
 	from: number;
 	to: number;
-	entityId?: string;
+	entityId?: Entity["id"] | string;
 	comment?: string;
 }

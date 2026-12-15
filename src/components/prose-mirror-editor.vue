@@ -170,10 +170,8 @@ const handleAddAnnotation = ({
 	annotationId,
 	entityId,
 	comment,
-}: {
+}: Pick<Annotation, "entityId" | "comment"> & {
 	annotationId: string;
-	entityId: string;
-	comment: string;
 }) => {
 	try {
 		if (!selectionRange.value || !editorView.value) {
@@ -242,7 +240,7 @@ const editAnnotation = (annotationId: string) => {
 	}
 };
 
-const handleEditAnnotation = (updatedAnnotation: { entityId: string; comment: string }) => {
+const handleEditAnnotation = (updatedAnnotation: Pick<Annotation, "entityId" | "comment">) => {
 	if (currentEditAnnotation.value) {
 		const { id } = currentEditAnnotation.value;
 

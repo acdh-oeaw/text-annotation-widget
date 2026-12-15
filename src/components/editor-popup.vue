@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import "../assets/editor-pop-up.css";
 
-import { watch } from "vue";
+import { computed, watch } from "vue";
 import { ref } from "vue";
 
 import type { Annotation, Entity } from "../types";
@@ -14,11 +14,11 @@ const props = defineProps<{
 }>();
 const emit = defineEmits(["add-annotation", "cancel-annotation", "edit-annotation"]);
 
-const addDisabled = ref(true);
 const dialogOpen = ref(false);
-const entityId = ref<string | undefined>(undefined);
+const entityId = ref<Annotation["entityId"]>(undefined);
 const comment = ref<string | undefined>("");
 const currentEditAnnotation = ref<Annotation | undefined>(undefined);
+const saveDisabled = computed(() => entityId.value == null && !comment.value?.trim());
 
 watch(
 	() => props.triggerAnnotation,
@@ -32,15 +32,11 @@ watch(
 	(newVal) => {
 		currentEditAnnotation.value = newVal;
 		if (currentEditAnnotation.value) {
-			entityId.value = currentEditAnnotation.value.entityId;
+			entityId.value = currentEditAnnotation.value.entityId ?? undefined;
 			comment.value = currentEditAnnotation.value.comment;
 		}
 	},
 );
-
-watch([entityId, comment], () => {
-	addDisabled.value = !(entityId.value != null || comment.value != "");
-});
 
 const handleAdd = () => {
 	emit("add-annotation", {
@@ -87,13 +83,8 @@ const handleEdit = () => {
 				<div class="modal-body">
 					<div class="mb-3">
 						<label for="linked-entities" class="form-label">Linked Entities</label>
-						<select
-							id="linked-entities"
-							v-model="entityId"
-							class="form-select"
-							required
-						>
-							<option disabled value="">Link an entity</option>
+						<select id="linked-entities" v-model="entityId" class="form-select">
+							<option :value="undefined">None</option>
 							<option
 								v-for="entity in props.entities"
 								:key="entity.id"
@@ -123,7 +114,7 @@ const handleEdit = () => {
 					<button
 						v-if="!currentEditAnnotation"
 						type="button"
-						:disabled="addDisabled"
+						:disabled="saveDisabled"
 						@click="handleAdd()"
 						class="btn btn-primary"
 					>
@@ -132,7 +123,7 @@ const handleEdit = () => {
 					<button
 						v-else
 						type="button"
-						:disabled="addDisabled"
+						:disabled="saveDisabled"
 						@click="handleEdit()"
 						class="btn btn-primary"
 					>
