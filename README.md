@@ -1,5 +1,8 @@
 # Text Annotation Tool
 
+[![CI](https://github.com/acdh-oeaw/text-annotation-widget/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/acdh-oeaw/text-annotation-widget/actions/workflows/ci.yml)
+[![npm version](https://img.shields.io/npm/v/%40acdh-oeaw%2Ftext-annotation-widget)](https://www.npmjs.com/package/@acdh-oeaw/text-annotation-widget)
+
 A Vue 3 application that allows users to annotate text with entities and comments. Built with ProseMirror for rich text editing capabilities.
 
 ## Features
@@ -76,22 +79,8 @@ Run `pnpm lint:check`, `pnpm format:check`, `pnpm styles:check`, and `pnpm types
 The corresponding `lint:fix`, `format:fix`, and `styles:fix` scripts apply fixes.
 
 Run `pnpm build` before `pnpm test:e2e`. The browser tests load the generated widget
-the same way OpenAtlas does and run in Chromium and Firefox. Install both browsers
+the same way [OpenAtlas](https://github.com/craws/OpenAtlas) does and run in Chromium and Firefox. Install both browsers
 with `pnpm exec playwright install chromium firefox`.
-
-## Releasing to npm
-
-Run `pnpm exec changeset` and commit the generated release note with your change.
-CI runs validation, the build, and end-to-end tests on every branch push.
-After CI passes on the current `main` commit, the release workflow opens or
-updates a version pull request. Merging that pull request triggers CI again.
-Once CI passes, the release workflow builds the widget and publishes the new
-version of `@acdh-oeaw/text-annotation-widget`.
-
-In the GitHub repository's Actions settings, allow GitHub Actions to create pull
-requests. In the npm package settings, add a GitHub Actions trusted publisher
-for organization `acdh-oeaw`, repository `text-annotation-widget`, and workflow
-`release.yml`. Leave the environment field empty and allow direct publishing.
 
 ## License
 
