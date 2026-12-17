@@ -12,6 +12,8 @@ import { Slice, Fragment } from "prosemirror-model";
 import { schema as basicSchema } from "prosemirror-schema-basic";
 import { Plugin as PMPlugin, PluginKey, Selection } from "prosemirror-state";
 
+import { ensureAnnotationId } from "./meta";
+
 // Define custom annotation mark (MarkSpec)
 const annotationMark: MarkSpec = {
 	attrs: {
@@ -23,10 +25,7 @@ const annotationMark: MarkSpec = {
 	parseDOM: [
 		{
 			tag: "mark[meta]",
-			getAttrs: (dom) => {
-				const meta = dom.getAttribute("meta");
-				return { meta };
-			},
+			getAttrs: (dom) => ({ meta: ensureAnnotationId(dom.getAttribute("meta")) }),
 		},
 	],
 };

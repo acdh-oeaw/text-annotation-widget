@@ -19,3 +19,6 @@ export interface Annotation {
 	entityId?: Entity["id"] | string;
 	comment?: string;
 }
+
+/** The user-editable part of an annotation. */
+export type AnnotationFields = Pick<Annotation, "entityId" | "comment">;

@@ -6,20 +6,16 @@ import { defineConfig } from "vite";
 import vueDevTools from "vite-plugin-vue-devtools";
 
 export default defineConfig(({ command }) => ({
-	optimizeDeps: {
-		include: ["bootstrap"],
-	},
-	plugins: [vue(), vueDevTools()],
+	plugins: [vue(), command === "serve" ? vueDevTools() : null],
 	resolve: {
 		alias: {
-			process: "process/browser",
 			"@": fileURLToPath(new URL("./src", import.meta.url)),
-			vue: "vue/dist/vue.esm-bundler.js",
 		},
 	},
 	build: {
-		target: ["es2020", "edge88", "firefox78", "chrome87", "safari14"],
 		outDir: "dist",
+		// `public/` only serves the dev playground; keep it out of the published bundle.
+		copyPublicDir: false,
 		lib: {
 			cssFileName: "style",
 			entry: resolve(import.meta.dirname, "src/main.ts"),
@@ -27,16 +23,9 @@ export default defineConfig(({ command }) => ({
 			formats: ["iife"],
 			fileName: (format) => `text-annotation.${format}.js`,
 		},
-		rolldownOptions: {
-			external: ["bootstrap"],
-			output: {
-				globals: {
-					bootstrap: "bootstrap",
-				},
-			},
-		},
 	},
 	define: {
+		// Library mode leaves `process.env.*` untouched; Vue's IIFE bundle needs it replaced.
 		"process.env.NODE_ENV": JSON.stringify(command === "build" ? "production" : "development"),
 	},
 }));

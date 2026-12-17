@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import "../assets/editor-pop-up.css";
 
-import { computed, watch } from "vue";
-import { ref } from "vue";
+import { computed, ref, watch } from "vue";
 
-import type { Annotation, Entity } from "../types";
+import type { Annotation, AnnotationFields, Entity } from "../types";
 
 // Props for linked entities
 const props = defineProps<{
@@ -12,7 +11,11 @@ const props = defineProps<{
 	triggerAnnotation: boolean;
 	annotation?: Annotation;
 }>();
-const emit = defineEmits(["add-annotation", "cancel-annotation", "edit-annotation"]);
+const emit = defineEmits<{
+	"add-annotation": [fields: AnnotationFields];
+	"cancel-annotation": [];
+	"edit-annotation": [fields: AnnotationFields];
+}>();
 
 const dialogOpen = ref(false);
 const entityId = ref<Annotation["entityId"]>(undefined);
@@ -40,7 +43,6 @@ watch(
 
 const handleAdd = () => {
 	emit("add-annotation", {
-		annotationId: crypto.randomUUID(),
 		entityId: entityId.value,
 		comment: comment.value,
 	});
