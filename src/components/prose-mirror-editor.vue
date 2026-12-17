@@ -2,15 +2,21 @@
 import "../assets/editor.css";
 
 import { PencilIcon, Trash2Icon } from "@lucide/vue";
-import { DOMParser as ProseMirrorDOMParser, type Node as ProseMirrorNode } from "prosemirror-model";
-import { EditorState } from "prosemirror-state";
-import { Plugin } from "prosemirror-state";
-import { Transaction } from "prosemirror-state";
+import { DOMParser as ProseMirrorDOMParser } from "prosemirror-model";
+import { EditorState, Plugin, type Transaction } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
-import { onMounted, ref, shallowRef, nextTick, computed } from "vue";
+import { onMounted, ref, shallowRef } from "vue";
 
 import { useErrorHandler } from "@/composables/use-handle-error";
 
+import {
+	addAnnotation,
+	readAnnotations,
+	removeAnnotation,
+	updateAnnotation,
+	validateAnnotationRange,
+} from "../annotations";
+import { generateId } from "../meta";
 import {
 	schema,
 	keyBoardPlugins,
@@ -19,7 +25,7 @@ import {
 	createAnnotationClickEdgePlugin,
 	createAnnotationArrowKeyPlugin,
 } from "../schema";
-import { type Entity, type Annotation, type MenuItem } from "../types";
+import type { Annotation, AnnotationFields, Entity, MenuItem } from "../types";
 import EditorPopup from "./editor-popup.vue";
 
 const MenuView = class {
@@ -64,21 +70,12 @@ const editorRef = ref<HTMLDivElement | null>(null);
 const editorView = shallowRef<EditorView | null>(null);
 const annotationSelected = ref(false);
 const selectionRange = ref<{ from: number; to: number } | null>(null);
-
-const annotations = ref<Array<Annotation>>([]);
-
 const currentEditAnnotation = ref<Annotation | null>(null);
 
-const sortedAnnotations = computed<Annotation[]>(() => {
-	return annotations.value.slice().sort((a, b) => {
-		return a.annotationText.localeCompare(b.annotationText);
-	});
-});
+/** Derived from the document on every change, in document order. Never mutate directly. */
+const annotations = shallowRef<Array<Annotation>>([]);
 
-function annotationDetails({
-	entityId,
-	comment,
-}: Pick<Annotation, "entityId" | "comment">): string {
+function annotationDetails({ entityId, comment }: AnnotationFields): string {
 	return [
 		entityId != null ? `Entity ID: ${entityId}` : null,
 		comment ? `Comment: ${comment}` : null,
@@ -92,7 +89,6 @@ const menuPlugin = (items: MenuItem[]) => {
 	return new Plugin({
 		view(editorView) {
 			const menuView = new MenuView(items, editorView);
-			console.log("MenuView: ", menuView);
 			if (editorView.dom.parentNode != null) {
 				editorView.dom.parentNode.insertBefore(menuView.dom, editorView.dom);
 			}
@@ -101,57 +97,17 @@ const menuPlugin = (items: MenuItem[]) => {
 	});
 };
 
-function containsLineBreak(state: EditorState, from: number, to: number): boolean {
-	let hasBreak = false;
-	const blockStart = state.doc.resolve(from).blockRange(state.doc.resolve(to));
-
-	state.doc.nodesBetween(from, to, (node) => {
-		if (node.type.name === "hard_break") {
-			hasBreak = true;
-			return false;
-		}
-		return true;
-	});
-
-	if (blockStart == null) {
-		hasBreak = true;
-	}
-
-	return hasBreak;
-}
-
-const annotateButton = {
-	command: (state: EditorState, dispatch: (tr: Transaction) => void, view: EditorView) => {
+const annotateButton: MenuItem = {
+	command: (state) => {
 		const { from, to } = state.selection;
+		const error = validateAnnotationRange(state, from, to);
+		if (error) {
+			handleError(error);
+			return false;
+		}
+
 		selectionRange.value = { from, to };
-
-		if (state.selection.empty) {
-			handleError("Please select text to annotate.");
-			return false;
-		}
-
-		let overlapping = false;
-
-		state.doc.nodesBetween(from, to, (node) => {
-			if (node.marks.some((mark) => mark.type === schema.marks.annotation)) {
-				overlapping = true;
-				return false;
-			}
-			return true;
-		});
-
-		if (overlapping) {
-			handleError("Cannot add annotation: Overlapping annotation detected.");
-			return false;
-		}
-
-		if (containsLineBreak(state, from, to)) {
-			handleError("Annotations across line breaks are not allowed.");
-			return false;
-		}
-
 		annotationSelected.value = true;
-
 		return true;
 	},
 	dom: icon("Annotate", "annotate"),
@@ -166,221 +122,71 @@ function icon(text: string, name: string) {
 	return span;
 }
 
-const handleAddAnnotation = ({
-	annotationId,
-	entityId,
-	comment,
-}: Pick<Annotation, "entityId" | "comment"> & {
-	annotationId: string;
-}) => {
-	try {
-		if (!selectionRange.value || !editorView.value) {
-			handleError("Editor view or selection range is not available.");
-			return;
-		}
-
-		const state = editorView.value.state;
-		const { from, to } = selectionRange.value;
-		const selectedText = state.doc.textBetween(from, to, " ");
-
-		if (from === to || from < 0 || to > state.doc.content.size) {
-			handleError("Invalid selection range.");
-			return;
-		}
-
-		const meta = JSON.stringify({
-			annotationId,
-			entityId,
-			comment,
-		});
-
-		const tr = state.tr.addMark(from, to, schema.marks.annotation.create({ meta }));
-
-		annotations.value.push({
-			id: annotationId,
-			annotationText: selectedText,
-			from: from,
-			to: to,
-			entityId: entityId,
-			comment: comment,
-		});
-		editorView.value.dispatch(tr);
-
-		annotationSelected.value = false;
-		selectionRange.value = null;
-	} catch (error) {
-		handleError(`Add annotation: ${error}`);
-	}
-
-	console.log(annotations.value);
-};
-
-const handleCancelAnnotation = () => {
+function closeDialog() {
 	annotationSelected.value = false;
 	selectionRange.value = null;
 	currentEditAnnotation.value = null;
-};
+}
 
-const editAnnotation = (annotationId: string) => {
-	const annotation = annotations.value.find((a) => a.id === annotationId);
+function dispatch(tr: Transaction | null, notFoundMessage = "Annotation not found.") {
+	if (!editorView.value || tr == null) {
+		handleError(notFoundMessage);
+		return;
+	}
+	editorView.value.dispatch(tr);
+}
 
-	if (annotation) {
-		currentEditAnnotation.value = {
-			id: annotation.id,
-			annotationText: annotation.annotationText,
-			from: annotation.from,
-			to: annotation.to,
-			entityId: annotation.entityId,
-			comment: annotation.comment,
-		};
+const handleAddAnnotation = (fields: AnnotationFields) => {
+	const view = editorView.value;
+	if (!selectionRange.value || !view) {
+		handleError("Editor view or selection range is not available.");
+		return;
+	}
 
-		annotationSelected.value = true;
+	const { from, to } = selectionRange.value;
+	// Re-check: the document may have changed while the dialog was open.
+	const error = validateAnnotationRange(view.state, from, to);
+	if (error) {
+		handleError(error);
 	} else {
-		handleError("Annotation not found.");
+		view.dispatch(
+			addAnnotation(view.state, from, to, { annotationId: generateId(), ...fields }),
+		);
 	}
+	closeDialog();
 };
 
-const handleEditAnnotation = (updatedAnnotation: Pick<Annotation, "entityId" | "comment">) => {
-	if (currentEditAnnotation.value) {
-		const { id } = currentEditAnnotation.value;
+const editAnnotation = (annotation: Annotation) => {
+	currentEditAnnotation.value = { ...annotation };
+	annotationSelected.value = true;
+};
 
-		const existingAnnotation = annotations.value.find((annotation) => annotation.id === id);
-
-		if (existingAnnotation) {
-			existingAnnotation.entityId = updatedAnnotation.entityId;
-			existingAnnotation.comment = updatedAnnotation.comment;
-
-			// Update the mark in the editor view
-			updateEditorAnnotation(existingAnnotation);
-
-			// Reset the editing state
-			currentEditAnnotation.value = null;
-			annotationSelected.value = false;
-		} else {
-			handleError("Failed to find the annotation for editing.");
-		}
+const handleEditAnnotation = (fields: AnnotationFields) => {
+	const annotation = currentEditAnnotation.value;
+	const view = editorView.value;
+	if (annotation && view) {
+		dispatch(
+			updateAnnotation(view.state, annotation.id, fields),
+			"Failed to find the annotation for editing.",
+		);
 	}
+	closeDialog();
 };
 
-const updateEditorAnnotation = (annotation: Annotation) => {
-	if (editorView.value === null) return;
-
-	const state = editorView.value.state;
-
-	if (containsLineBreak(state, annotation.from, annotation.to)) {
-		handleError("Editing across line breaks is not allowed.");
-		return;
-	}
-
-	const mark = schema.marks.annotation.create({
-		meta: JSON.stringify({
-			annotationId: annotation.id,
-			entityId: annotation.entityId,
-			comment: annotation.comment,
-		}),
-	});
-
-	const tr = state.tr.removeMark(annotation.from, annotation.to, schema.marks.annotation);
-
-	tr.addMark(annotation.from, annotation.to, mark);
-	editorView.value.dispatch(tr);
-	currentEditAnnotation.value = null;
+const handleRemoveAnnotation = (id: string) => {
+	const view = editorView.value;
+	dispatch(view ? removeAnnotation(view.state, id) : null);
 };
 
-const removeAnnotation = (annotationId: string) => {
-	const annotationToRemove = annotations.value.find((a) => a.id === annotationId);
+onMounted(() => {
+	if (!editorRef.value) return;
 
-	if (!editorView.value || !annotationToRemove) {
-		handleError("Annotation not found.");
-		return;
-	}
-
-	const state = editorView.value.state;
-	const tr = state.tr.removeMark(
-		annotationToRemove.from,
-		annotationToRemove.to,
-		schema.marks.annotation,
-	);
-
-	editorView.value.dispatch(tr);
-
-	annotations.value = annotations.value.filter((annotation) => annotation.id !== annotationId);
-};
-
-const extractAnnotations = (doc: ProseMirrorNode) => {
-	const extractedAnnotations: Array<Annotation> = [];
-
-	doc.descendants((node, pos) => {
-		if (node.marks) {
-			node.marks.forEach((mark) => {
-				if (mark.type === schema.marks.annotation) {
-					try {
-						const meta = JSON.parse(mark.attrs.meta);
-						extractedAnnotations.push({
-							id: meta.annotationId,
-							annotationText: doc.textBetween(pos, pos + node.nodeSize, " "),
-							from: pos,
-							to: pos + node.nodeSize,
-							entityId: meta.entityId,
-							comment: meta.comment,
-						});
-					} catch (error) {
-						console.error("Error extracting annotations:", error);
-					}
-				}
-			});
-		}
-	});
-
-	annotations.value = extractedAnnotations;
-};
-
-const updateAnnotationPositions = (view: EditorView) => {
-	if (!view) return;
-
-	const state = view.state;
-	const updatedAnnotations: Array<Annotation> = [];
-
-	state.doc.descendants((node, pos) => {
-		if (node.marks) {
-			node.marks.forEach((mark) => {
-				if (mark.type === schema.marks.annotation) {
-					try {
-						const meta = JSON.parse(mark.attrs.meta);
-						const existingAnnotation = annotations.value.find(
-							(a) => a.id === meta.annotationId,
-						);
-						if (existingAnnotation) {
-							updatedAnnotations.push({
-								...existingAnnotation,
-								annotationText:
-									node.text ||
-									state.doc.textBetween(pos, pos + node.nodeSize, " "),
-								from: pos,
-								to: pos + node.nodeSize,
-							});
-						}
-					} catch (error) {
-						console.error("Error recalculating annotation positions:", error);
-					}
-				}
-			});
-		}
-	});
-
-	annotations.value = updatedAnnotations;
-};
-
-onMounted(async () => {
-	await nextTick();
-
-	const parser = new DOMParser();
-	const parsedDoc = parser.parseFromString(props.sourceText, "text/html");
+	const parsedDoc = new DOMParser().parseFromString(props.sourceText, "text/html");
 	const doc = ProseMirrorDOMParser.fromSchema(schema).parse(parsedDoc.body);
 
 	const state = EditorState.create({
-		schema: schema,
-		doc: doc,
+		schema,
+		doc,
 		plugins: [
 			menuPlugin([annotateButton]),
 			handleArrowKeys,
@@ -390,25 +196,19 @@ onMounted(async () => {
 			keyBoardPlugins.historyPlugin,
 			keyBoardPlugins.undoRedoKeymap,
 			keyBoardPlugins.backspaceKeymap,
-			new Plugin({
-				view(view) {
-					return {
-						update: () => {
-							updateAnnotationPositions(view);
-						},
-					};
-				},
-			}),
 		],
 	});
 
-	if (editorRef.value) {
-		editorView.value = new EditorView(editorRef.value, {
-			state,
-		});
-
-		extractAnnotations(doc);
-	}
+	const view = new EditorView(editorRef.value, {
+		state,
+		dispatchTransaction(tr) {
+			const oldDoc = view.state.doc;
+			view.updateState(view.state.apply(tr));
+			if (view.state.doc !== oldDoc) annotations.value = readAnnotations(view.state.doc);
+		},
+	});
+	editorView.value = view;
+	annotations.value = readAnnotations(doc);
 });
 </script>
 
@@ -422,31 +222,31 @@ onMounted(async () => {
 
 		<h2 class="y-4 fs-6 fw-bold">Annotations</h2>
 
-		<div class="pb-2" v-if="sortedAnnotations.length > 0">
+		<div class="pb-2" v-if="annotations.length > 0">
 			<ul class="list-unstyled mt-2">
 				<li
-					v-for="{ id, annotationText, entityId, comment } in sortedAnnotations"
-					:key="id"
+					v-for="annotation in annotations"
+					:key="`${annotation.id}:${annotation.from}`"
 					class="d-flex justify-content-between align-items-center p-4 bg-light border rounded-lg shadow-sm hover-bg-light transition-colors"
 				>
 					<div class="flex-grow-1">
-						<p class="mb-1 fw-bold">{{ annotationText }}</p>
+						<p class="mb-1 fw-bold">{{ annotation.annotationText }}</p>
 						<p class="text-muted mb-0 small">
-							{{ annotationDetails({ entityId, comment }) }}
+							{{ annotationDetails(annotation) }}
 						</p>
 					</div>
 					<div class="d-flex align-items-center gap-2">
 						<button
 							type="button"
 							class="button-hover d-flex align-items-center justify-content-center rounded-circle bg-primary bg-opacity-10 p-2 text-primary transition"
-							@click="editAnnotation(id)"
+							@click="editAnnotation(annotation)"
 						>
 							<PencilIcon :size="16" />
 						</button>
 						<button
 							type="button"
 							class="button-hover d-flex align-items-center justify-content-center rounded-circle bg-danger bg-opacity-10 p-2 text-danger transition"
-							@click="removeAnnotation(id)"
+							@click="handleRemoveAnnotation(annotation.id)"
 						>
 							<Trash2Icon :size="16" />
 						</button>
@@ -460,7 +260,7 @@ onMounted(async () => {
 		<div>
 			<EditorPopup
 				@add-annotation="handleAddAnnotation"
-				@cancel-annotation="handleCancelAnnotation"
+				@cancel-annotation="closeDialog"
 				:triggerAnnotation="annotationSelected"
 				:entities="props.linkedEntities"
 				:annotation="currentEditAnnotation ?? undefined"
